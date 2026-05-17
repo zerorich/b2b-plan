@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PayUZ — Полный план запуска</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --blue: #1847F0;
+    --blue-light: #EEF2FF;
+    --green: #059669;
+    --green-light: #ECFDF5;
+    --gold: #D97706;
+    --gold-light: #FFFBEB;
+    --red: #DC2626;
+    --red-light: #FEF2F2;
+    --dark: #0A0A0F;
+    --gray: #6B7280;
+    --border: #E5E7EB;
+  }
+  * { box-sizing: border-box; }
+  html { overflow-x: hidden; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { font-family: 'Manrope', sans-serif; background: #F8F9FC; color: #0A0A0F; overflow-x: hidden; }
+  body.menu-open { overflow: hidden; }
+  h1,h2,h3,h4,.font-display { font-family: 'Syne', sans-serif; }
+  .mono { font-family: 'JetBrains Mono', monospace; word-break: break-word; }
+
+  /* Layout */
+  .main { margin-left: 260px; min-width: 0; }
+  .section-pad { padding-left: clamp(1rem, 4vw, 2.5rem); padding-right: clamp(1rem, 4vw, 2.5rem); }
+
+  /* Sidebar nav */
+  .sidebar {
+    position: fixed; left: 0; top: 0; height: 100vh; height: 100dvh;
+    width: 260px; background: var(--dark); z-index: 200;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    transition: transform 0.3s ease;
+  }
+  .sidebar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    z-index: 150; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  .sidebar-overlay.is-visible { opacity: 1; pointer-events: auto; }
+
+  .mobile-header {
+    display: none; position: sticky; top: 0; z-index: 120;
+    align-items: center; justify-content: space-between; gap: 12px;
+    padding: max(12px, env(safe-area-inset-top)) max(clamp(1rem, 4vw, 1.5rem), env(safe-area-inset-right)) 12px max(clamp(1rem, 4vw, 1.5rem), env(safe-area-inset-left));
+    background: var(--dark); border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .sidebar { padding-bottom: env(safe-area-inset-bottom); }
+  .menu-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border: none; border-radius: 10px;
+    background: rgba(255,255,255,0.08); color: #fff; cursor: pointer;
+    flex-shrink: 0; transition: background 0.2s;
+  }
+  .menu-btn:hover { background: rgba(255,255,255,0.14); }
+  .menu-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .nav-link { display: flex; align-items: center; gap: 10px; padding: 10px 20px; color: #9CA3AF; font-size: 13px; font-family: 'Manrope', sans-serif; font-weight: 500; text-decoration: none; transition: all .2s; border-left: 2px solid transparent; }
+  .nav-link:hover { color: #fff; background: rgba(255,255,255,0.05); border-left-color: var(--blue); }
+  .nav-link.active { color: #fff; background: rgba(24,71,240,0.15); border-left-color: var(--blue); }
+  .nav-section { font-size: 10px; font-weight: 700; letter-spacing: .12em; color: #4B5563; padding: 20px 20px 6px; text-transform: uppercase; font-family: 'Syne', sans-serif; }
+
+  /* Cards */
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+  .card-blue { background: var(--blue-light); border: 1px solid #C7D2FE; border-radius: 12px; }
+  .card-green { background: var(--green-light); border: 1px solid #A7F3D0; border-radius: 12px; }
+  .card-gold { background: var(--gold-light); border: 1px solid #FDE68A; border-radius: 12px; }
+  .card-red { background: var(--red-light); border: 1px solid #FECACA; border-radius: 12px; }
+
+  /* Phase cards */
+  .phase-card { border-left: 4px solid; background: #fff; border-radius: 0 12px 12px 0; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+  /* Table */
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-scroll table { min-width: 520px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { background: var(--dark); color: #fff; font-family: 'Syne', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: .04em; padding: 10px 14px; text-align: left; white-space: nowrap; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: #1F2937; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #F9FAFB; }
+
+  /* Badge */
+  .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; font-family: 'Syne', sans-serif; letter-spacing: .03em; }
+
+  /* Timeline dot */
+  .timeline-dot { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+
+  /* Email box */
+  .email-box { background: #F8F9FC; border: 1px solid var(--border); border-radius: 8px; font-family: 'Manrope', sans-serif; font-size: 14px; line-height: 1.7; white-space: pre-wrap; color: #1F2937; padding: 24px; }
+
+  /* Section header */
+  .section-num { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--blue); font-weight: 500; margin-bottom: 6px; }
+
+  /* Stat card */
+  .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  .stat-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 32px; color: var(--dark); line-height: 1; }
+  .stat-label { font-size: 13px; color: var(--gray); margin-top: 6px; }
+
+  /* Phase / flex helpers */
+  .phase-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+  .phase-title-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem 1rem; }
+
+  /* Responsive breakpoints */
+  @media (max-width: 1023px) {
+    .mobile-header { display: flex; }
+    .sidebar { width: min(300px, 88vw); transform: translateX(-100%); box-shadow: 4px 0 24px rgba(0,0,0,0.25); }
+    .sidebar.is-open { transform: translateX(0); }
+    .sidebar-overlay { display: block; }
+    .main { margin-left: 0; }
+    .nav-link { padding: 12px 20px; min-height: 44px; }
+  }
+
+  @media (max-width: 639px) {
+    th, td { padding: 8px 10px; font-size: 13px; }
+    th { font-size: 11px; white-space: normal; }
+    .table-scroll table { min-width: 440px; }
+    .stat-val { font-size: 26px; }
+    .stat-card { padding: 16px; }
+    .email-box { padding: 16px; font-size: 13px; line-height: 1.65; }
+    .timeline-dot { width: 32px; height: 32px; font-size: 12px; }
+    .phase-card { border-radius: 12px; border-left-width: 4px; }
+    .badge { font-size: 10px; padding: 2px 8px; }
+  }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .stat-val { font-size: 28px; }
+  }
+
+  /* Print */
+  @media print {
+    .sidebar, .mobile-header, .sidebar-overlay { display: none !important; }
+    .main { margin-left: 0; }
+    .table-scroll { overflow: visible; }
+    .table-scroll table { min-width: 0; }
+  }
+
+  /* Scrollbar */
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: #374151; border-radius: 2px; }
+
+  /* Animations */
+  @keyframes fadeUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: none; } }
+  .fade-up { animation: fadeUp .4s ease both; }
+
+  /* Scroll offset for sticky mobile header */
+  section[id] { scroll-margin-top: 4.5rem; }
+  @media (min-width: 1024px) {
+    section[id] { scroll-margin-top: 1.5rem; }
+  }
+
+</style>
+</head>
+<body>
+
+<div id="sidebar-overlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+<header class="mobile-header">
+  <div>
+    <div class="font-display text-white font-bold text-lg">PayUZ</div>
+    <div class="text-xs text-gray-500 mono">План запуска</div>
+  </div>
+  <button type="button" id="menu-toggle" class="menu-btn" aria-label="Открыть меню" aria-expanded="false" aria-controls="sidebar-nav">
+    <svg id="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    <svg id="icon-close" class="hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</header>
+
+<!-- SIDEBAR -->
+<nav id="sidebar-nav" class="sidebar flex flex-col py-6" aria-label="Навигация по разделам">
+  <div class="px-5 mb-6">
+    <div class="font-display text-white font-bold text-xl">PayUZ</div>
+    <div class="text-xs text-gray-500 mt-1 mono">Полный план запуска</div>
+  </div>
+
+  <div class="nav-section">Обзор</div>
+  <a href="#overview" class="nav-link active">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Резюме проекта
+  </a>
+  <a href="#market" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Анализ рынка
+  </a>
+
+  <div class="nav-section">Стратегия</div>
+  <a href="#model" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+    Solo + AI Agents
+  </a>
+  <a href="#phases" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    Дорожная карта
+  </a>
+  <a href="#legal" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Юридика
+  </a>
+
+  <div class="nav-section">Финансы</div>
+  <a href="#finance" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+    Финансовый план
+  </a>
+  <a href="#investor" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+    Инвестор
+  </a>
+
+  <div class="nav-section">Партнёрство</div>
+  <a href="#bank-strategy" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+    Стратегия с банком
+  </a>
+  <a href="#tbc-email" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    Письмо в TBC
+  </a>
+  <a href="#kapital-email" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    Письмо в Kapitalbank
+  </a>
+
+  <div class="nav-section">Риски</div>
+  <a href="#risks" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    Риски
+  </a>
+  <a href="#actions" class="nav-link">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Первые шаги
+  </a>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main min-h-screen">
+
+<!-- ═══════════════════════════════════════════
+     HERO
+════════════════════════════════════════════ -->
+<section id="overview" class="bg-gray-950 text-white section-pad py-10 sm:py-14 lg:py-16">
+  <div class="max-w-4xl w-full">
+    <div class="mono text-blue-400 text-xs sm:text-sm mb-3">v1.0 · 2025 · Ташкент, Узбекистан</div>
+    <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 leading-tight">PayUZ</h1>
+    <p class="text-gray-300 text-base sm:text-lg mb-8 max-w-2xl">Первый удобный платёжный агрегатор для малого бизнеса Узбекистана. Веб + Android + iOS. Работаем под лицензией банка-партнёра. Без собственного капитала для старта.</p>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-10">
+      <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+        <div class="font-display text-xl sm:text-2xl font-bold text-blue-400">$123k</div>
+        <div class="text-xs text-gray-400 mt-1">Инвестиция</div>
+      </div>
+      <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+        <div class="font-display text-xl sm:text-2xl font-bold text-green-400">$352k</div>
+        <div class="text-xs text-gray-400 mt-1">Доля основателя за 5 лет</div>
+      </div>
+      <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+        <div class="font-display text-xl sm:text-2xl font-bold text-yellow-400">1 чел</div>
+        <div class="text-xs text-gray-400 mt-1">Solo + AI агенты</div>
+      </div>
+      <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+        <div class="font-display text-xl sm:text-2xl font-bold text-purple-400">~мес 9</div>
+        <div class="text-xs text-gray-400 mt-1">Точка безубыточности</div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <span class="badge bg-blue-500/20 text-blue-300 border border-blue-500/30">B2B платежи</span>
+      <span class="badge bg-green-500/20 text-green-300 border border-green-500/30">Uzcard + Humo</span>
+      <span class="badge bg-yellow-500/20 text-yellow-300 border border-yellow-500/30">Госинвестор</span>
+      <span class="badge bg-purple-500/20 text-purple-300 border border-purple-500/30">IT Park льготы</span>
+      <span class="badge bg-red-500/20 text-red-300 border border-red-500/30">Без лицензии ЦБ на старте</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     РЫНОК
+════════════════════════════════════════════ -->
+<section id="market" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto">
+  <div class="section-num">01 / РЫНОК</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Анализ рынка</h2>
+  <p class="text-gray-500 mb-8">Почему именно сейчас и именно в Узбекистане</p>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+    <div class="stat-card">
+      <div class="stat-val text-blue-600">23M</div>
+      <div class="stat-label">карт Uzcard в обращении</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val text-blue-600">11M</div>
+      <div class="stat-label">карт Humo</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val text-green-600">+40%</div>
+      <div class="stat-label">рост безнала в год</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val text-blue-600">$2.1B</div>
+      <div class="stat-label">объём e-commerce UZ 2024</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val text-yellow-600">500k+</div>
+      <div class="stat-label">МСБ компаний (ИП + ООО)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val text-red-600">~80%</div>
+      <div class="stat-label">МСБ без онлайн-оплаты</div>
+    </div>
+  </div>
+
+  <div class="card-blue p-6 mb-8 rounded-xl">
+    <h3 class="font-display font-bold text-lg text-blue-900 mb-2">Главная возможность</h3>
+    <p class="text-blue-800 text-sm leading-relaxed">Stripe, PayPal, Square не работают в Узбекистане. Payme и Click закрыты для B2B API-интеграции малым бизнесом. Нет ни одного удобного агрегатора с нормальной документацией и мобильным приложением для мерчанта. Это рынок с нулевой конкуренцией в нашем сегменте.</p>
+  </div>
+
+  <h3 class="font-display font-semibold text-lg sm:text-xl mb-4">Конкуренты и их слабости</h3>
+  <div class="card overflow-hidden table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Игрок</th>
+          <th>Слабость</th>
+          <th>Наше преимущество</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Payme</strong></td>
+          <td>Нет открытого B2B API для МСБ</td>
+          <td>Открытый REST API + документация</td>
+        </tr>
+        <tr>
+          <td><strong>Click</strong></td>
+          <td>Устаревший UX, нет SDK</td>
+          <td>Современный SDK + Postman коллекция</td>
+        </tr>
+        <tr>
+          <td><strong>Paycom</strong></td>
+          <td>Работает только с крупными</td>
+          <td>Онбординг любого ИП за 15 минут</td>
+        </tr>
+        <tr>
+          <td><strong>OLX Pay</strong></td>
+          <td>Только внутри OLX</td>
+          <td>Встраивается на любой сайт/приложение</td>
+        </tr>
+        <tr>
+          <td><strong>Ручной расчёт / нал</strong></td>
+          <td>Нет аналитики, риски, нет истории</td>
+          <td>Автоматизация + отчёты для налоговой</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     SOLO + AI
+════════════════════════════════════════════ -->
+<section id="model" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto border-t border-gray-100">
+  <div class="section-num">02 / МОДЕЛЬ</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Solo Founder + AI Agents</h2>
+  <p class="text-gray-500 mb-8">Один человек + три Cursor AI подписки вместо команды из 5</p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+    <div class="card-green p-6 rounded-xl">
+      <h3 class="font-display font-bold text-green-900 mb-3">✓ Экономия</h3>
+      <p class="text-green-800 text-sm">Нет зарплатного фонда $8 000/мес. Инвестиция снижается с $170k до <strong>$123k</strong>. OPEX всего $1 800/мес вместо $9 500/мес.</p>
+    </div>
+    <div class="card-gold p-6 rounded-xl">
+      <h3 class="font-display font-bold text-yellow-900 mb-3">⚠ Честно о рисках</h3>
+      <p class="text-yellow-800 text-sm">Срок разработки +2–3 месяца к стандартному. AI не заменяет архитектурные решения и переговоры с банком. Нужен внешний юрист и compliance.</p>
+    </div>
+  </div>
+
+  <h3 class="font-display font-semibold text-lg sm:text-xl mb-4">Распределение задач между AI и основателем</h3>
+  <div class="card overflow-hidden table-scroll mb-8">
+    <table>
+      <thead>
+        <tr>
+          <th>Задача</th>
+          <th>AI-агент</th>
+          <th>Основатель</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Backend API (Node.js + Express)</td>
+          <td>Cursor AI + Claude Sonnet 4.6 — пишет код</td>
+          <td>Архитектура, ревью, дебаг интеграций</td>
+        </tr>
+        <tr>
+          <td>Frontend React дашборд</td>
+          <td>Cursor AI + GPT-5.5 — компоненты, стили</td>
+          <td>UX-решения, бизнес-логика</td>
+        </tr>
+        <tr>
+          <td>Android + iOS (Flutter)</td>
+          <td>Cursor AI — генерация кода</td>
+          <td>Ревью, тестирование на устройствах</td>
+        </tr>
+        <tr>
+          <td>Документация API (Swagger)</td>
+          <td>AI автогенерация из кода</td>
+          <td>Финальная правка, примеры</td>
+        </tr>
+        <tr>
+          <td>Unit & Integration тесты</td>
+          <td>AI — автогенерация тест-кейсов</td>
+          <td>E2E тестирование вручную</td>
+        </tr>
+        <tr>
+          <td>CI/CD (GitHub Actions)</td>
+          <td>AI — конфиг pipelines</td>
+          <td>Настройка Railway / secrets</td>
+        </tr>
+        <tr>
+          <td>Переговоры с банком</td>
+          <td>—</td>
+          <td>Только основатель</td>
+        </tr>
+        <tr>
+          <td>Онбординг мерчантов</td>
+          <td>—</td>
+          <td>Только основатель</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="font-display font-semibold text-lg sm:text-xl mb-4">Сравнение сроков: Solo+AI vs Команда</h3>
+  <div class="card overflow-hidden table-scroll">
+    <table>
+      <thead>
+        <tr><th>Фаза</th><th>Solo + AI</th><th>Команда 5 чел</th><th>Разница</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Юридика + банк</td><td>4 нед</td><td>4 нед</td><td class="text-gray-400">0</td></tr>
+        <tr><td>Backend API</td><td>5–6 нед</td><td>3–4 нед</td><td class="text-yellow-600">+2 нед</td></tr>
+        <tr><td>Web Dashboard</td><td>4–5 нед</td><td>2–3 нед</td><td class="text-yellow-600">+2 нед</td></tr>
+        <tr><td>Flutter (Android+iOS)</td><td>7–9 нед</td><td>4–5 нед (нативно)</td><td class="text-yellow-600">+3 нед</td></tr>
+        <tr><td>QA + запуск</td><td>3–4 нед</td><td>2–3 нед</td><td class="text-yellow-600">+1 нед</td></tr>
+        <tr>
+          <td><strong>ИТОГО</strong></td>
+          <td><strong>7–8 месяцев</strong></td>
+          <td><strong>4–5 месяцев</strong></td>
+          <td class="text-red-500 font-semibold">+3 мес</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     ДОРОЖНАЯ КАРТА
+════════════════════════════════════════════ -->
+<section id="phases" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto border-t border-gray-100">
+  <div class="section-num">03 / ДОРОЖНАЯ КАРТА</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Фазы запуска</h2>
+  <p class="text-gray-500 mb-8">От нуля до готового продукта с платящими клиентами</p>
+
+  <!-- Phase 1 -->
+  <div class="phase-card mb-6 p-4 sm:p-6" style="border-left-color: #1847F0;">
+    <div class="phase-title-row">
+      <div class="timeline-dot bg-blue-100 text-blue-700">1</div>
+      <div class="flex-1">
+        <div class="phase-header mb-1">
+          <h3 class="font-display font-bold text-lg">Одобрение банка — до начала разработки</h3>
+          <span class="badge bg-blue-100 text-blue-700">Месяц 1–2</span>
+          <span class="badge bg-gray-100 text-gray-600">$5 000</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-4">Самый важный шаг. Сначала получаем подтверждение от банка — потом строим продукт.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">📋 Регистрация ООО</div>
+            <div class="text-gray-500">my.gov.uz → "Регистрация юрлица". Срок 1–3 дня, стоимость ~$40. Нужны паспорта учредителей + устав.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🏦 Встреча с TBC Business</div>
+            <div class="text-gray-500">business@tbcbank.uz — запрос встречи. Цель: Letter of Intent (LOI) — письмо о намерениях.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🏦 Встреча с Kapitalbank</div>
+            <div class="text-gray-500">corporate@kapitalbank.uz — параллельно. Два предложения = рычаг на переговорах.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🏛 Заявка в IT Park</div>
+            <div class="text-gray-500">itpark.uz → резидент. Льготы: 0% налог на прибыль до 2028. С госинвестором — ускоренное рассмотрение.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">⚖️ Юрист на договор</div>
+            <div class="text-gray-500">Нанять юриста ($500–1 000 разово) для проверки партнёрского договора с банком. Не подписывать без юриста.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">✅ Результат фазы</div>
+            <div class="text-gray-500">Подписанный договор эквайринга + доступ к sandbox API банка. Только после этого — разработка.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 2 -->
+  <div class="phase-card mb-6 p-4 sm:p-6" style="border-left-color: #059669;">
+    <div class="phase-title-row">
+      <div class="timeline-dot bg-green-100 text-green-700">2</div>
+      <div class="flex-1">
+        <div class="phase-header mb-1">
+          <h3 class="font-display font-bold text-lg">Backend API + Web Dashboard</h3>
+          <span class="badge bg-green-100 text-green-700">Месяц 2–4</span>
+          <span class="badge bg-gray-100 text-gray-600">$30 000</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-4">Ядро продукта. Node.js + Express 5 + PostgreSQL + React 19.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🔌 REST API v1</div>
+            <div class="text-gray-500 mono text-xs mt-1">POST /payments/create<br/>GET /payments/:id/status<br/>POST /payments/:id/refund<br/>POST /webhooks/register<br/>GET /merchants/:id/balance</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🔒 Безопасность (критично)</div>
+            <div class="text-gray-500">TLS 1.3 везде. HMAC-подписи вебхуков. Rate limiting + IP whitelist. Данные карт НЕ храним (PCI DSS). 2FA для дашборда.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🖥 Web Dashboard</div>
+            <div class="text-gray-500">Регистрация мерчанта + KYB верификация. Статистика транзакций. Управление выплатами. Настройка вебхуков.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">📦 JS-виджет</div>
+            <div class="text-gray-500">Встраиваемая форма оплаты — одна строка кода на сайт мерчанта. Как Stripe Checkout.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🧪 Sandbox-среда</div>
+            <div class="text-gray-500">Тестовые транзакции без реальных денег. Документация API на Swagger. Postman коллекция.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🛠 Стек</div>
+            <div class="text-gray-500">Node.js (Express 5) · PostgreSQL · Redis · React 19 + Vite · Railway · Cloudflare</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 3 -->
+  <div class="phase-card mb-6 p-4 sm:p-6" style="border-left-color: #D97706;">
+    <div class="phase-title-row">
+      <div class="timeline-dot bg-yellow-100 text-yellow-700">3</div>
+      <div class="flex-1">
+        <div class="phase-header mb-1">
+          <h3 class="font-display font-bold text-lg">Мобильные приложения (Flutter)</h3>
+          <span class="badge bg-yellow-100 text-yellow-700">Месяц 4–7</span>
+          <span class="badge bg-gray-100 text-gray-600">$25 000</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-4">Flutter вместо нативного — одна кодовая база для Android + iOS. AI-агенты лучше работают с Dart/Flutter.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">📱 Функции приложения</div>
+            <div class="text-gray-500">Push-уведомления о каждой транзакции в реальном времени. QR-код для приёма платежей. История транзакций. Баланс и выплаты.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🔐 Авторизация</div>
+            <div class="text-gray-500">Face ID / Touch ID. PIN-код. Биометрическая аутентификация. JWT + refresh tokens.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">📲 Публикация</div>
+            <div class="text-gray-500">Google Play: срок ревью 1–7 дней. App Store: срок ревью 1–3 дня. Нужен Apple Developer Account ($99/год).</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🤖 Telegram-бот</div>
+            <div class="text-gray-500">Дополнительный канал уведомлений. Мерчант получает уведомления в Telegram — без приложения.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 4 -->
+  <div class="phase-card mb-6 p-4 sm:p-6" style="border-left-color: #7C3AED;">
+    <div class="phase-title-row">
+      <div class="timeline-dot bg-purple-100 text-purple-700">4</div>
+      <div class="flex-1">
+        <div class="phase-header mb-1">
+          <h3 class="font-display font-bold text-lg">Первые мерчанты + Рост</h3>
+          <span class="badge bg-purple-100 text-purple-700">Месяц 7–12</span>
+          <span class="badge bg-gray-100 text-gray-600">$6 000</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-4">Запуск в продакшн и наращивание клиентской базы.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🎯 Первые 10 мерчантов</div>
+            <div class="text-gray-500">Бесплатный пилот 1 месяц. Рестораны, интернет-магазины, сервисные компании из ближайшего окружения.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">📣 Маркетинг</div>
+            <div class="text-gray-500">IT Park ивенты. Ташкент tech community. Telegram-каналы для бизнеса в UZ. Реферальная программа между мерчантами.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">💰 Монетизация</div>
+            <div class="text-gray-500">Базовый: $20/мес до 5 вакансий. PRO: $50/мес без лимита. Enterprise: договорной. Комиссия 0.5–1% от транзакций.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">📊 Цель к месяцу 12</div>
+            <div class="text-gray-500">120 мерчантов. MRR $9 400. Оборот $700 000/мес. Чистая прибыль $7 600/мес.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 5 -->
+  <div class="phase-card p-4 sm:p-6" style="border-left-color: #DC2626;">
+    <div class="phase-title-row">
+      <div class="timeline-dot bg-red-100 text-red-700">5</div>
+      <div class="flex-1">
+        <div class="phase-header mb-1">
+          <h3 class="font-display font-bold text-lg">Масштабирование</h3>
+          <span class="badge bg-red-100 text-red-700">Месяц 12–24</span>
+          <span class="badge bg-gray-100 text-gray-600">$50 000</span>
+        </div>
+        <p class="text-gray-500 text-sm mb-4">Выход в регионы, корпоративные контракты, новые продукты.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🗺 Регионы</div>
+            <div class="text-gray-500">Самарканд, Фергана, Наманган — три крупнейших города после Ташкента. Партнёрская программа с местными агентами.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">🏢 Enterprise</div>
+            <div class="text-gray-500">Корпоративные контракты $500+/мес. Интеграция с 1С УзБухгалтерия. White-label для банков.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">💳 Новые продукты</div>
+            <div class="text-gray-500">BNPL (рассрочка) совместно с банком-партнёром. SoftPOS — телефон как терминал. Payroll для зарплат сотрудников.</div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm">
+            <div class="font-semibold text-gray-700 mb-1">📊 Цель к месяцу 24</div>
+            <div class="text-gray-500">600 мерчантов. MRR $57 000. Оборот $4.5M/мес. Прибыль основателя $55 200/мес.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     ЮРИДИКА
+════════════════════════════════════════════ -->
+<section id="legal" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto border-t border-gray-100">
+  <div class="section-num">04 / ЮРИДИКА</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Правовая структура</h2>
+  <p class="text-gray-500 mb-8">Работаем без лицензии ЦБ — под лицензией банка-партнёра</p>
+
+  <div class="card-green p-6 rounded-xl mb-6">
+    <h3 class="font-display font-bold text-green-900 mb-2">Почему это легально</h3>
+    <p class="text-green-800 text-sm leading-relaxed">Мы — IT-компания, которая предоставляет технологию. Банк проводит деньги под своей лицензией. Мы получаем агентское вознаграждение за привлечение мерчантов и технологическую платформу. Именно так начинали Payme и большинство финтех-стартапов в СНГ. Это полностью легальная модель без лицензии ЦБ.</p>
+  </div>
+
+  <h3 class="font-display font-semibold text-lg sm:text-xl mb-4">Шаги регистрации ООО</h3>
+  <div class="card overflow-hidden table-scroll mb-6">
+    <table>
+      <thead><tr><th>#</th><th>Шаг</th><th>Где</th><th>Срок</th><th>Стоимость</th></tr></thead>
+      <tbody>
+        <tr><td class="mono text-blue-600">01</td><td>Выбор названия и проверка уникальности</td><td>my.gov.uz</td><td>1 день</td><td>Бесплатно</td></tr>
+        <tr><td class="mono text-blue-600">02</td><td>Подготовка устава и решения об учреждении</td><td>Нотариус</td><td>1–2 дня</td><td>~$30</td></tr>
+        <tr><td class="mono text-blue-600">03</td><td>Подача заявки на регистрацию онлайн</td><td>my.gov.uz</td><td>1 день</td><td>$10</td></tr>
+        <tr><td class="mono text-blue-600">04</td><td>Получение свидетельства о регистрации</td><td>Онлайн</td><td>1–3 дня</td><td>—</td></tr>
+        <tr><td class="mono text-blue-600">05</td><td>Постановка на учёт в налоговой</td><td>Автоматически</td><td>Автоматически</td><td>—</td></tr>
+        <tr><td class="mono text-blue-600">06</td><td>Открытие корпоративного счёта</td><td>TBC Business / Kapitalbank</td><td>1–5 дней</td><td>—</td></tr>
+        <tr><td class="mono text-blue-600">07</td><td>Заявка в IT Park Uzbekistan</td><td>itpark.uz</td><td>2–4 недели</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-red p-6 rounded-xl mb-6">
+    <h3 class="font-display font-bold text-red-900 mb-2">⚠ Критично: оформить с инвестором до начала работы</h3>
+    <p class="text-red-800 text-sm leading-relaxed">Все договорённости с государственным инвестором должны быть зафиксированы нотариально в учредительном договоре и уставе ООО до начала разработки. Зафиксировать: долю основателя (5%), право на 5% от чистой прибыли 5 лет, операционные полномочия основателя. Устная договорённость не имеет юридической силы в РУз.</p>
+  </div>
+
+  <h3 class="font-display font-semibold text-lg sm:text-xl mb-4">IT Park Uzbekistan — льготы</h3>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="stat-card text-center">
+      <div class="stat-val text-green-600">0%</div>
+      <div class="stat-label">налог на прибыль до 2028</div>
+    </div>
+    <div class="stat-card text-center">
+      <div class="stat-val text-green-600">0%</div>
+      <div class="stat-label">НДС</div>
+    </div>
+    <div class="stat-card text-center">
+      <div class="stat-val text-green-600">−50%</div>
+      <div class="stat-label">социальные отчисления</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     ФИНАНСЫ
+════════════════════════════════════════════ -->
+<section id="finance" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto border-t border-gray-100">
+  <div class="section-num">05 / ФИНАНСЫ</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Финансовый план</h2>
+  <p class="text-gray-500 mb-8">Полный расчёт инвестиций, расходов и выручки</p>
+
+  <h3 class="font-display font-semibold text-lg sm:text-xl mb-4">Структура инвестиции — $123 000</h3>
+  <div class="card overflow-hidden table-scroll mb-8">
+    <table>
+      <thead><tr><th>Статья</th><th>Сумма</th><th>%</th><th>Примечание</th></tr></thead>
+      <tbody>
+        <tr><td>Cursor AI × 3 подписки × 12 мес</td><td class="mono font-semibold">$7 200</td><td>6%</td><td>$200/мес × 3 × 12</td></tr>
+        <tr><td>Инфраструктура (Railway, CF, домены)</td><td class="mono font-semibold">$4 800</td><td>4%</td><td>$400/мес × 12</td></tr>
+        <tr><td>Юридические расходы + нотариус</td><td class="mono font-semibold">$5 000</td><td>4%</td><td>Разово: ООО + договоры + юрист</td></tr>
+        <tr><td>Уставный капитал ЦБ (будущая лицензия)</td><td class="mono font-semibold">$82 000</td><td>67%</td><td>Заморожен на счёте, не расходуется</td></tr>
+        <tr><td>Маркетинг год 1</td><td class="mono font-semibold">$6 000</td><td>5%</td><td>$500/мес</td></tr>
+        <tr><td>Apple Developer Account</td><td class="mono font-semibold">$99</td><td>—</td><td>Для App Store</td></tr>
+        <tr><td>Резерв 15%</td><td class="mono font-semibold">$16 000</td><td>13%</td><td>Непредвиденные расходы</td></tr>
+        <tr style="background: #EEF2FF;">
+          <td><strong>ИТОГО ИНВЕСТИЦИЯ</strong></td>
+          <td class="mono font-bold text-blue-700 text-base">$123 000</td>
+          <td><strong>100%</strong></td>
+          <td>Vs $170k в стандартной модели</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="font-display font-semibold text-lg sm:text-xl mb-4">Операционные расходы (ежемесячно)</h3>
+  <div class="card overflow-hidden table-scroll mb-8">
+    <table>
+      <thead><tr><th>Статья</th><th>Сумма/мес</th><th>Год</th></tr></thead>
+      <tbody>
+        <tr><td>Cursor AI (3 подписки)</td><td class="mono">$600</td><td class="mono">$7 200</td></tr>
+        <tr><td>Инфраструктура</td><td class="mono">$400</td><td class="mono">$4 800</td></tr>
+        <tr><td>Маркетинг</td><td class="mono">$500</td><td class="mono">$6 000</td></tr>
+        <tr><td>Юрист/Compliance ретейнер</td><td class="mono">$200</td><td class="mono">$2 400</td></tr>
+        <tr><td>Прочее (связь, инструменты)</td><td class="mono">$100</td><td class="mono">$1 200</td></tr>
+        <tr><td>Зарплата основателя</td><td class="mono text-green-600 font-bold">$0</td><td class="mono text-green-600 font-bold">$0</td></tr>
+        <tr style="background: #EEF2FF;"><td><strong>ИТОГО OPEX</strong></td><td class="mono font-bold text-blue-700">$1 800/мес</td><td class="mono font-bold text-blue-700">$21 600</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="font-display font-semibold text-lg sm:text-xl mb-4">Прогноз MRR и доли основателя</h3>
+  <div class="card overflow-hidden table-scroll mb-6">
+    <table>
+      <thead><tr><th>Период</th><th>Мерчантов</th><th>GMV/мес</th><th>Комиссия</th><th>Подписки</th><th>MRR</th><th>OPEX</th><th>Прибыль</th></tr></thead>
+      <tbody>
+        <tr><td>Мес 3</td><td>5</td><td class="mono">$10k</td><td class="mono">$100</td><td class="mono">$100</td><td class="mono">$200</td><td class="mono">$1 800</td><td class="mono text-red-500">-$1 600</td></tr>
+        <tr><td>Мес 6</td><td>20</td><td class="mono">$80k</td><td class="mono">$800</td><td class="mono">$400</td><td class="mono">$1 200</td><td class="mono">$1 800</td><td class="mono text-red-500">-$600</td></tr>
+        <tr><td>Мес 9 ✓</td><td>60</td><td class="mono">$300k</td><td class="mono">$3 000</td><td class="mono">$1 200</td><td class="mono">$4 200</td><td class="mono">$1 800</td><td class="mono text-green-600 font-bold">+$2 400</td></tr>
+        <tr><td>Мес 12</td><td>120</td><td class="mono">$700k</td><td class="mono">$7 000</td><td class="mono">$2 400</td><td class="mono">$9 400</td><td class="mono">$1 800</td><td class="mono text-green-600 font-bold">+$7 600</td></tr>
+        <tr><td>Мес 18</td><td>300</td><td class="mono">$2M</td><td class="mono">$20 000</td><td class="mono">$6 000</td><td class="mono">$26 000</td><td class="mono">$1 800</td><td class="mono text-green-600 font-bold">+$24 200</td></tr>
+        <tr><td>Мес 24</td><td>600</td><td class="mono">$4.5M</td><td class="mono">$45 000</td><td class="mono">$12 000</td><td class="mono">$57 000</td><td class="mono">$1 800</td><td class="mono text-green-600 font-bold">+$55 200</td></tr>
+        <tr><td>Мес 36</td><td>1 200</td><td class="mono">$10M</td><td class="mono">$100 000</td><td class="mono">$24 000</td><td class="mono">$124 000</td><td class="mono">$1 800</td><td class="mono text-green-600 font-bold">+$122 200</td></tr>
+        <tr><td>Мес 60</td><td>3 000</td><td class="mono">$28M</td><td class="mono">$280 000</td><td class="mono">$60 000</td><td class="mono">$340 000</td><td class="mono">$1 800</td><td class="mono text-green-600 font-bold">+$338 200</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-xs text-gray-400 mb-8">✓ Мес 9 — точка безубыточности. Комиссия: 1% от GMV (наша доля после расчётов с банком). Прогноз консервативный.</p>
+
+  <h3 class="font-display font-semibold text-lg sm:text-xl mb-4">5-летний итог</h3>
+  <div class="card overflow-hidden table-scroll mb-6">
+    <table>
+      <thead><tr><th>Год</th><th>ARR</th><th>OPEX</th><th>Чистая прибыль</th><th>5% основателя</th><th>95% инвестора</th></tr></thead>
+      <tbody>
+        <tr><td>Год 1</td><td class="mono">$55 000</td><td class="mono">$26 600</td><td class="mono">$28 400</td><td class="mono text-green-600">$1 420</td><td class="mono">$26 980</td></tr>
+        <tr><td>Год 2</td><td class="mono">$310 000</td><td class="mono">$21 600</td><td class="mono">$288 400</td><td class="mono text-green-600">$14 420</td><td class="mono">$273 980</td></tr>
+        <tr><td>Год 3</td><td class="mono">$900 000</td><td class="mono">$21 600</td><td class="mono">$878 400</td><td class="mono text-green-600">$43 920</td><td class="mono">$834 480</td></tr>
+        <tr><td>Год 4</td><td class="mono">$1 800 000</td><td class="mono">$21 600</td><td class="mono">$1 778 400</td><td class="mono text-green-600">$88 920</td><td class="mono">$1 689 480</td></tr>
+        <tr><td>Год 5</td><td class="mono">$4 080 000</td><td class="mono">$21 600</td><td class="mono">$4 058 400</td><td class="mono text-green-600">$202 920</td><td class="mono">$3 855 480</td></tr>
+        <tr style="background: #F0FDF4;">
+          <td><strong>ИТОГО 5 лет</strong></td>
+          <td class="mono font-bold">$7 145 000</td>
+          <td class="mono">$113 000</td>
+          <td class="mono font-bold">$7 032 000</td>
+          <td class="mono font-bold text-green-700 text-base">$351 600</td>
+          <td class="mono font-bold text-blue-700 text-base">$6 680 400</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
+      <div class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-green-700">$351 600</div>
+      <div class="text-green-800 font-semibold mt-2">Основатель за 5 лет</div>
+      <div class="text-green-600 text-sm mt-1">5% × чистая прибыль</div>
+      <div class="text-green-500 text-xs mt-1">Без зарплаты, только % от результата</div>
+    </div>
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-6 text-center">
+      <div class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-700">$6 680 400</div>
+      <div class="text-blue-800 font-semibold mt-2">Инвестор за 5 лет</div>
+      <div class="text-blue-600 text-sm mt-1">95% × чистая прибыль</div>
+      <div class="text-blue-500 text-xs mt-1">ROI: 5 330% на вложенные $123k</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     ИНВЕСТОР
+════════════════════════════════════════════ -->
+<section id="investor" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto border-t border-gray-100">
+  <div class="section-num">06 / ИНВЕСТОР</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Государственный инвестор</h2>
+  <p class="text-gray-500 mb-8">Что даёт высокопоставленный инвестор кроме денег</p>
+
+  <div class="card overflow-hidden table-scroll mb-6">
+    <table>
+      <thead><tr><th>Преимущество</th><th>Практический эффект</th></tr></thead>
+      <tbody>
+        <tr><td>Ускоренное рассмотрение лицензии ЦБ</td><td>Вместо 6 мес → возможно 2–3 мес</td></tr>
+        <tr><td>Прямой доступ к госконтрактам</td><td>ЦОНы, Минфин, гос. банки как первые клиенты</td></tr>
+        <tr><td>Защита от регуляторных рисков</td><td>Изменения в законодательстве не застанут врасплох</td></tr>
+        <tr><td>Доверие банков при переговорах</td><td>TBC/Kapitalbank идут на условия быстрее</td></tr>
+        <tr><td>Ускоренный доступ в IT Park</td><td>0% налог на прибыль — сэкономит $1M+ в год 5</td></tr>
+        <tr><td>PR и медиа-покрытие</td><td>Запуск с официальной поддержкой = доверие рынка</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="font-display font-semibold text-lg sm:text-xl mb-4">Оформление отношений</h3>
+  <div class="card overflow-hidden table-scroll">
+    <table>
+      <thead><tr><th>Параметр</th><th>Детали</th></tr></thead>
+      <tbody>
+        <tr><td>Форма</td><td>Прямая инвестиция в ООО (доля в уставном капитале)</td></tr>
+        <tr><td>Доля инвестора</td><td>95% — фиксируется в уставе ООО</td></tr>
+        <tr><td>Доля основателя</td><td>5% + право на 5% от чистой прибыли 5 лет</td></tr>
+        <tr><td>Операционные полномочия</td><td>Основатель — CEO с полными операционными правами</td></tr>
+        <tr><td>Дивиденды</td><td>Ежеквартально после вычета OPEX</td></tr>
+        <tr><td>Отчётность</td><td>Ежеквартальный P&L инвестору</td></tr>
+        <tr><td>Lock-up</td><td>Доли не продаются 3 года без согласия обеих сторон</td></tr>
+        <tr><td>Юрисдикция</td><td>Узбекистан, ООО по закону РУз, нотариально заверено</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     СТРАТЕГИЯ С БАНКОМ
+════════════════════════════════════════════ -->
+<section id="bank-strategy" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto border-t border-gray-100">
+  <div class="section-num">07 / БАНК</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Стратегия переговоров с банком</h2>
+  <p class="text-gray-500 mb-8">Как правильно заходить — без продукта, но с козырями</p>
+
+  <div class="card-blue p-6 rounded-xl mb-6">
+    <h3 class="font-display font-bold text-blue-900 mb-3">Главный козырь — не продукт, а инвестор</h3>
+    <p class="text-blue-800 text-sm leading-relaxed mb-3">У тебя нет продукта — это нормально на этом этапе. Но у тебя есть государственный инвестор. Именно это открывает двери. Банк видит: государственная поддержка = стабильность = долгосрочный партнёр. Это ценнее прототипа.</p>
+    <p class="text-blue-800 text-sm"><strong>Правильный фрейм:</strong> "Мы реализуем проект при поддержке [должность инвестора]. Ищем банк-партнёр до начала разработки — чтобы строить под ваши API и условия, а не переделывать потом."</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div>
+      <h3 class="font-display font-semibold text-lg mb-3">Что просить у банка</h3>
+      <div class="space-y-3">
+        <div class="card p-3 text-sm">
+          <div class="font-semibold text-gray-700 mb-1">1. Letter of Intent (LOI)</div>
+          <div class="text-gray-500">Письмо о намерениях — не юридически обязывающий документ. Банк соглашается легко. Тебе это нужно для инвестора и IT Park.</div>
+        </div>
+        <div class="card p-3 text-sm">
+          <div class="font-semibold text-gray-700 mb-1">2. Sandbox доступ</div>
+          <div class="text-gray-500">Тестовые учётные данные для API эквайринга. Чтобы начать разработку интеграции до подписания боевого договора.</div>
+        </div>
+        <div class="card p-3 text-sm">
+          <div class="font-semibold text-gray-700 mb-1">3. Условия комиссии</div>
+          <div class="text-gray-500">Сколько банк берёт с транзакции. Стандарт: 1–1.2%. Торговаться с двумя предложениями на руках.</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3 class="font-display font-semibold text-lg mb-3">Что предлагаешь банку</h3>
+      <div class="space-y-3">
+        <div class="card p-3 text-sm">
+          <div class="font-semibold text-gray-700 mb-1">Новый канал мерчантов</div>
+          <div class="text-gray-500">Приводишь МСБ которых у банка нет. Банк не тратит ничего на их привлечение.</div>
+        </div>
+        <div class="card p-3 text-sm">
+          <div class="font-semibold text-gray-700 mb-1">Рост транзакционного оборота</div>
+          <div class="text-gray-500">Каждый мерчант = новый оборот через банк. К месяцу 24 это $4.5M/мес дополнительно.</div>
+        </div>
+        <div class="card p-3 text-sm">
+          <div class="font-semibold text-gray-700 mb-1">Технологическая платформа</div>
+          <div class="text-gray-500">Банк получает готовую технологию интеграции для МСБ сегмента который сложно обслуживать напрямую.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card overflow-hidden table-scroll">
+    <table>
+      <thead><tr><th>Банк</th><th>Плюсы</th><th>Минусы</th><th>Приоритет</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>TBC Bank</strong></td>
+          <td>Самый технологичный. Активно ищет финтех-партнёров. Уже купил BILLZ — сигнал что любят стартапы. 21M пользователей.</td>
+          <td>Может предложить жёсткие условия т.к. уже есть Payme</td>
+          <td><span class="badge bg-green-100 text-green-700">1 — начать здесь</span></td>
+        </tr>
+        <tr>
+          <td><strong>Kapitalbank</strong></td>
+          <td>Второй по размеру. Активен на рынке МСБ. Хороший запасной вариант.</td>
+          <td>Менее технологичен чем TBC</td>
+          <td><span class="badge bg-blue-100 text-blue-700">2 — параллельно</span></td>
+        </tr>
+        <tr>
+          <td><strong>Hamkorbank</strong></td>
+          <td>Небольшой, гибкий, лояльный к стартапам</td>
+          <td>Меньше покрытие карт</td>
+          <td><span class="badge bg-gray-100 text-gray-600">3 — если первые откажут</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     ПИСЬМО TBC
+════════════════════════════════════════════ -->
+<section id="tbc-email" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto border-t border-gray-100">
+  <div class="section-num">08 / ПИСЬМО</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Письмо в TBC Business</h2>
+  <p class="text-gray-500 mb-6">Два варианта — официальный питч и короткий прямой</p>
+
+  <div class="mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
+      <span class="badge bg-blue-100 text-blue-700 text-sm px-3 py-1">Вариант А — Официальный питч</span>
+      <span class="text-gray-400 text-sm">Для первого контакта на встрече / при наличии госинвестора</span>
+    </div>
+    <div class="card p-4 mb-3 text-sm text-gray-600">
+      <span class="font-semibold">Кому:</span> business@tbcbank.uz<br/>
+      <span class="font-semibold">Тема:</span> Запрос на технологическое партнёрство — платёжная инфраструктура для МСБ
+    </div>
+    <div class="email-box">Уважаемая команда TBC Business,
+
+Меня зовут [Имя], я основатель технологического стартапа PayUZ в Ташкенте. Обращаюсь с предложением о технологическом партнёрстве в сфере платёжной инфраструктуры для малого и среднего бизнеса.
+
+━━━ СУТЬ ПРЕДЛОЖЕНИЯ ━━━
+
+Мы разрабатываем платформу (веб + Android + iOS), которая даёт малому бизнесу Узбекистана простой инструмент для приёма онлайн-платежей — с понятным API, дашбордом аналитики и мобильными уведомлениями. Целевая аудитория — интернет-магазины, рестораны, сервисные компании, которые сейчас работают наличными или через неудобные решения.
+
+━━━ МОДЕЛЬ ПАРТНЁРСТВА ━━━
+
+Мы выступаем как технологический партнёр: предоставляем IT-инфраструктуру и привлекаем мерчантов. TBC Bank обеспечивает эквайринг (Uzcard + Humo) под своей лицензией. Доходы от транзакционных комиссий делятся между сторонами по договорённости.
+
+Что это даёт TBC:
+— Новый канал привлечения МСБ-мерчантов без затрат на их поиск
+— Рост транзакционного оборота через вашу инфраструктуру
+— Охват сегмента малого бизнеса, который сложно обслуживать напрямую
+
+━━━ О ПРОЕКТЕ ━━━
+
+Проект реализуется при поддержке государственного партнёра, что обеспечивает долгосрочную стабильность и доступ к госсектору как первому каналу привлечения клиентов. Мы также подаём заявку на резидентство IT Park Uzbekistan.
+
+На данном этапе мы намеренно ищем банк-партнёр до начала разработки — чтобы строить технологию под конкретные API и условия, а не переделывать интеграцию потом. Это означает, что TBC Bank как партнёр может влиять на продуктовые решения с первого дня.
+
+━━━ ЧТО ПРОСИМ ━━━
+
+Прошу о встрече на 30–45 минут для обсуждения:
+1. Условий партнёрского договора и эквайринга
+2. Доступа к sandbox API для начала технической интеграции
+3. Letter of Intent как подтверждения заинтересованности сторон
+
+Готов встретиться в любое удобное для вас время на этой или следующей неделе — в офисе TBC или онлайн.
+
+С уважением,
+[Имя]
+[Телефон]
+[Email]
+PayUZ</div>
+  </div>
+
+  <div class="mb-2">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
+      <span class="badge bg-gray-100 text-gray-700 text-sm px-3 py-1">Вариант Б — Короткий и прямой</span>
+      <span class="text-gray-400 text-sm">Если нашли контакт напрямую / через LinkedIn</span>
+    </div>
+    <div class="card p-4 mb-3 text-sm text-gray-600">
+      <span class="font-semibold">Кому:</span> business@tbcbank.uz<br/>
+      <span class="font-semibold">Тема:</span> Партнёрство по эквайрингу для МСБ — предложение от IT-стартапа
+    </div>
+    <div class="email-box">Уважаемая команда TBC Business,
+
+Я основатель IT-стартапа в Ташкенте — строю платёжную платформу для малого бизнеса Узбекистана (веб + мобильное приложение).
+
+Ищу банк-партнёр для эквайринга (Uzcard + Humo). Мы берём на себя технологию и привлечение мерчантов — банк обеспечивает проведение платежей под своей лицензией.
+
+Проект реализуется с государственной поддержкой.
+
+Можем ли мы встретиться на 30 минут на этой или следующей неделе?
+
+[Имя]
+[Телефон]</div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     ПИСЬМО KAPITALBANK
+════════════════════════════════════════════ -->
+<section id="kapital-email" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto border-t border-gray-100">
+  <div class="section-num">09 / ПИСЬМО</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Письмо в Kapitalbank</h2>
+  <p class="text-gray-500 mb-6">Отправлять параллельно с TBC — чтобы иметь два предложения</p>
+
+  <div class="mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
+      <span class="badge bg-blue-100 text-blue-700 text-sm px-3 py-1">Вариант А — Официальный</span>
+    </div>
+    <div class="card p-4 mb-3 text-sm text-gray-600">
+      <span class="font-semibold">Кому:</span> corporate@kapitalbank.uz<br/>
+      <span class="font-semibold">Тема:</span> Предложение о технологическом партнёрстве — платёжный агрегатор для МСБ
+    </div>
+    <div class="email-box">Уважаемый корпоративный отдел Kapitalbank,
+
+Меня зовут [Имя], я основатель технологического стартапа PayUZ. Обращаюсь с предложением о стратегическом партнёрстве в сфере платёжной инфраструктуры для малого и среднего бизнеса Узбекистана.
+
+━━━ О ПРОЕКТЕ ━━━
+
+PayUZ — платформа (веб-приложение + Android + iOS), которая позволяет любому малому бизнесу в Узбекистане принимать безналичные платежи онлайн. Простой API, понятный дашборд, мобильные уведомления в реальном времени. То, чего сейчас нет на рынке в доступном формате для МСБ.
+
+━━━ ПОЧЕМУ ЭТО АКТУАЛЬНО ━━━
+
+Около 80% малых предприятий Узбекистана всё ещё работают с наличными или через неудобные решения. Рост безнала +40% в год. Объём e-commerce уже $2.1 млрд. Инфраструктура для МСБ не успевает за спросом.
+
+━━━ МОДЕЛЬ ПАРТНЁРСТВА ━━━
+
+Схема проста: PayUZ предоставляет технологическую платформу и привлекает мерчантов. Kapitalbank обеспечивает эквайринг по картам Uzcard и Humo под своей лицензией. Комиссионные доходы распределяются между сторонами по договору.
+
+Выгода для Kapitalbank:
+— Готовый технологический канал для МСБ без затрат на разработку
+— Новые мерчанты и рост транзакционного оборота
+— Усиление позиций в сегменте малого бизнеса
+
+━━━ СТАТУС ПРОЕКТА ━━━
+
+Проект реализуется при поддержке государственного партнёра. Мы целенаправленно выбираем банк-партнёр до начала разработки — это позволит нам строить интеграцию под конкретные API и условия Kapitalbank с первого дня.
+
+━━━ СЛЕДУЮЩИЙ ШАГ ━━━
+
+Прошу о встрече на 30–45 минут для обсуждения условий партнёрства, модели разделения комиссий и доступа к sandbox-среде для технической интеграции.
+
+Готов встретиться на этой или следующей неделе в любое удобное время.
+
+С уважением,
+[Имя]
+[Телефон]
+[Email]
+PayUZ</div>
+  </div>
+
+  <div>
+    <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
+      <span class="badge bg-gray-100 text-gray-700 text-sm px-3 py-1">Вариант Б — Короткий</span>
+    </div>
+    <div class="card p-4 mb-3 text-sm text-gray-600">
+      <span class="font-semibold">Кому:</span> corporate@kapitalbank.uz<br/>
+      <span class="font-semibold">Тема:</span> Партнёрство по эквайрингу — IT-стартап PayUZ
+    </div>
+    <div class="email-box">Уважаемый корпоративный отдел,
+
+Я основатель PayUZ — платёжной платформы для малого бизнеса Узбекистана (веб + iOS + Android).
+
+Строю продукт аналогичный Stripe, адаптированный для узбекского рынка: простой API поверх Uzcard и Humo для МСБ-мерчантов.
+
+Ищу банк-партнёр для эквайринга. Мы берём технологию и мерчантов — банк проводит платежи под своей лицензией и получает долю комиссии.
+
+Проект реализуется с государственной поддержкой.
+
+Предлагаю встретиться на 30 минут — обсудить условия и sandbox доступ.
+
+[Имя]
+[Телефон]</div>
+  </div>
+
+  <div class="card-gold p-5 rounded-xl mt-6">
+    <h3 class="font-display font-bold text-yellow-900 mb-2">💡 Тактика: два банка одновременно</h3>
+    <p class="text-yellow-800 text-sm leading-relaxed">Отправляй письма в TBC и Kapitalbank в один день. Когда оба ответят — у тебя появляется рычаг: "У нас есть предложение от другого банка, но мы предпочитаем работать с вами." Это нормальная деловая практика, которая помогает получить лучшие условия по комиссии и срокам.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     РИСКИ
+════════════════════════════════════════════ -->
+<section id="risks" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto border-t border-gray-100">
+  <div class="section-num">10 / РИСКИ</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Риски и митигация</h2>
+  <p class="text-gray-500 mb-8">Честный взгляд на то, что может пойти не так</p>
+
+  <div class="card overflow-hidden table-scroll">
+    <table>
+      <thead><tr><th>Риск</th><th>Уровень</th><th>Митигация</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Оба банка отказали в партнёрстве</td>
+          <td><span class="badge bg-yellow-100 text-yellow-700">Средний</span></td>
+          <td>Подать в Hamkorbank, Ipoteka Bank. С госинвестором — маловероятно что все откажут.</td>
+        </tr>
+        <tr>
+          <td>Выгорание / болезнь основателя</td>
+          <td><span class="badge bg-red-100 text-red-700">Высокий</span></td>
+          <td>Документировать весь код через AI. После года 1 нанять junior разработчика.</td>
+        </tr>
+        <tr>
+          <td>AI генерирует неправильный финансовый код</td>
+          <td><span class="badge bg-red-100 text-red-700">Высокий</span></td>
+          <td>Весь код связанный с деньгами — ревьюить вручную построчно. Автотесты на критичные пути.</td>
+        </tr>
+        <tr>
+          <td>Медленный рост мерчантов</td>
+          <td><span class="badge bg-yellow-100 text-yellow-700">Средний</span></td>
+          <td>Реферальная программа + партнёры-агенты. Первые 10 мерчантов — из личных связей.</td>
+        </tr>
+        <tr>
+          <td>Конфликт с государственным инвестором</td>
+          <td><span class="badge bg-yellow-100 text-yellow-700">Средний</span></td>
+          <td>Чёткое разделение полномочий в уставе. Ежеквартальная отчётность — прозрачность.</td>
+        </tr>
+        <tr>
+          <td>Банк меняет условия комиссии</td>
+          <td><span class="badge bg-yellow-100 text-yellow-700">Средний</span></td>
+          <td>Зафиксировать условия в договоре на 2–3 года. Держать второй банк как запасной.</td>
+        </tr>
+        <tr>
+          <td>Утечка данных / взлом</td>
+          <td><span class="badge bg-red-100 text-red-700">Критичный</span></td>
+          <td>Данные карт не хранить вообще (PCI DSS через банк). Пентест перед запуском. Страхование.</td>
+        </tr>
+        <tr>
+          <td>iOS App Store отклонил приложение</td>
+          <td><span class="badge bg-yellow-100 text-yellow-700">Средний</span></td>
+          <td>Следовать гайдлайнам Apple. PWA как fallback если нативное не прошло ревью.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     ПЕРВЫЕ ШАГИ
+════════════════════════════════════════════ -->
+<section id="actions" class="section-pad py-8 sm:py-10 lg:py-12 max-w-5xl w-full mx-auto border-t border-gray-100">
+  <div class="section-num">11 / ДЕЙСТВИЯ</div>
+  <h2 class="font-display text-2xl sm:text-3xl font-bold mb-2">Первые 90 дней — конкретно</h2>
+  <p class="text-gray-500 mb-8">Что делать прямо сейчас, по шагам</p>
+
+  <div class="space-y-4">
+    <div class="card p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+      <div class="timeline-dot bg-blue-600 text-white flex-shrink-0">1</div>
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="font-display font-semibold">Неделя 1: Юридика с инвестором</h3>
+          <span class="badge bg-red-100 text-red-600">Срочно</span>
+        </div>
+        <p class="text-gray-600 text-sm">Нотариально оформить учредительный договор с инвестором. Зафиксировать долю 5% + право на 5% прибыли 5 лет. Подать на регистрацию ООО через my.gov.uz. Срок: 1–3 дня, стоимость ~$40.</p>
+      </div>
+    </div>
+
+    <div class="card p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+      <div class="timeline-dot bg-blue-600 text-white flex-shrink-0">2</div>
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="font-display font-semibold">Неделя 1–2: Письма в банки</h3>
+          <span class="badge bg-red-100 text-red-600">Срочно</span>
+        </div>
+        <p class="text-gray-600 text-sm">Отправить письма в TBC Business (business@tbcbank.uz) и Kapitalbank (corporate@kapitalbank.uz) в один день. Использовать Вариант А из этого документа. Цель — запросить встречу на следующей неделе.</p>
+      </div>
+    </div>
+
+    <div class="card p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+      <div class="timeline-dot bg-gray-400 text-white flex-shrink-0">3</div>
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="font-display font-semibold">Неделя 2–3: Встречи с банками</h3>
+        </div>
+        <p class="text-gray-600 text-sm">Прийти на встречу с одностраничным питч-тизером (не полным бизнес-планом). Цель встречи: Letter of Intent + условия комиссии + sandbox доступ. Не подписывать договор без юриста.</p>
+      </div>
+    </div>
+
+    <div class="card p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+      <div class="timeline-dot bg-gray-400 text-white flex-shrink-0">4</div>
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="font-display font-semibold">Неделя 2: Заявка в IT Park</h3>
+        </div>
+        <p class="text-gray-600 text-sm">Подать заявку на резидентство IT Park Uzbekistan (itpark.uz). С государственным инвестором — запросить ускоренное рассмотрение. Льготы: 0% налог на прибыль экономит $600k+ за 5 лет.</p>
+      </div>
+    </div>
+
+    <div class="card p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+      <div class="timeline-dot bg-gray-400 text-white flex-shrink-0">5</div>
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="font-display font-semibold">Неделя 3–4: Подписание LOI / договора</h3>
+        </div>
+        <p class="text-gray-600 text-sm">После встреч — выбрать банк с лучшими условиями. Подписать LOI или партнёрский договор. Получить sandbox API. Юрист проверяет договор до подписания.</p>
+      </div>
+    </div>
+
+    <div class="card p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+      <div class="timeline-dot bg-gray-400 text-white flex-shrink-0">6</div>
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="font-display font-semibold">Месяц 2: Начало разработки</h3>
+        </div>
+        <p class="text-gray-600 text-sm">Только после LOI от банка — начинать разработку. Cursor AI + Claude Sonnet 4.6 + GPT-5.5. Начать с Backend API и интеграцией с sandbox банка. Настроить Railway + GitHub Actions CI/CD.</p>
+      </div>
+    </div>
+
+    <div class="card p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+      <div class="timeline-dot bg-gray-400 text-white flex-shrink-0">7</div>
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="font-display font-semibold">Месяц 4: Первый тестовый мерчант</h3>
+        </div>
+        <p class="text-gray-600 text-sm">Запустить с одним мерчантом из окружения на бесплатном пилоте. Цель — первая реальная транзакция в продакшн. Это важнее любого маркетинга на данном этапе.</p>
+      </div>
+    </div>
+
+    <div class="card p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+      <div class="timeline-dot bg-gray-400 text-white flex-shrink-0">8</div>
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <h3 class="font-display font-semibold">Месяц 7–8: Приложения в сторах</h3>
+        </div>
+        <p class="text-gray-600 text-sm">Flutter-приложение в Google Play и App Store. Telegram-бот как fallback. Apple Developer Account нужен заранее ($99, регистрация занимает 2–7 дней).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-green p-6 rounded-xl mt-8">
+    <h3 class="font-display font-bold text-green-900 text-lg mb-2">Главное правило</h3>
+    <p class="text-green-800 leading-relaxed">Сначала одобрение банка — потом разработка. Не тратить ни одной строки кода и ни одного доллара на продукт пока нет LOI от банка. Банк — это фундамент. Без него продукт не имеет смысла.</p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-gray-950 text-gray-400 section-pad py-8 mt-8">
+  <div class="max-w-5xl w-full mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+    <div>
+      <div class="font-display text-white font-bold text-lg">PayUZ</div>
+      <div class="text-sm mt-1">Конфиденциальный документ · 2025 · Ташкент, Узбекистан</div>
+    </div>
+    <div class="text-left sm:text-right text-sm break-all">
+      <div>TBC Business: business@tbcbank.uz</div>
+      <div>Kapitalbank: corporate@kapitalbank.uz</div>
+      <div>IT Park: itpark.uz</div>
+    </div>
+  </div>
+</footer>
+
+</main>
+
+<script>
+  // Active nav on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(link => {
+          link.classList.remove('active');
+          if (link.getAttribute('href') === '#' + entry.target.id) {
+            link.classList.add('active');
+          }
+        });
+      }
+    });
+  }, { threshold: 0.3 });
+
+  sections.forEach(s => observer.observe(s));
+
+  // Smooth scroll + close mobile menu
+  const sidebar = document.getElementById('sidebar-nav');
+  const overlay = document.getElementById('sidebar-overlay');
+  const menuToggle = document.getElementById('menu-toggle');
+  const iconMenu = document.getElementById('icon-menu');
+  const iconClose = document.getElementById('icon-close');
+
+  function setMenuOpen(open) {
+    if (!sidebar || !menuToggle) return;
+    sidebar.classList.toggle('is-open', open);
+    overlay?.classList.toggle('is-visible', open);
+    document.body.classList.toggle('menu-open', open);
+    menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuToggle.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
+    iconMenu?.classList.toggle('hidden', open);
+    iconClose?.classList.toggle('hidden', !open);
+    overlay?.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+
+  menuToggle?.addEventListener('click', () => setMenuOpen(!sidebar.classList.contains('is-open')));
+  overlay?.addEventListener('click', () => setMenuOpen(false));
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth >= 1024) setMenuOpen(false);
+  });
+
+  navLinks.forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = document.querySelector(link.getAttribute('href'));
+      if (target) {
+        const offset = window.innerWidth < 1024 ? 56 : 0;
+        const top = target.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+      if (window.innerWidth < 1024) setMenuOpen(false);
+    });
+  });
+</script>
+
+</body>
+</html>
